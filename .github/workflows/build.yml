@@ -51,6 +51,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          set +e
           mkdir -p jar
           cp target/*.jar jar/SMP-Core.jar
           git config user.name "smpcore-bot"
