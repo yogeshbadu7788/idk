@@ -31,13 +31,32 @@ jobs:
               grep -E '^\[ERROR\]' build.log | head -80
               echo '```'
             } >> "$GITHUB_STEP_SUMMARY"
-            grep -E '^\[ERROR\].*\.java:\[[0-9]+,[0-9]+\]' build.log | head -15 \
-              | sed -E \
-                  -e 's#^\[ERROR\] .*/idk/##' \
-                  -e 's#:\[([0-9]+),[0-9]+\]#,line=\1::#' \
-                  -e 's#^#::error file=#' || true
-            grep -E '^\[ERROR\] Failed|^\[ERROR\] Could not|^\[ERROR\] error:' build.log | head -10 \
-              | sed -E -e 's#^#::error #' || true
+            python3 - <<'PY'
+import re
+lines = open('build.log', errors='replace').read().splitlines()
+pat = re.compile(r'^\[ERROR\] (.*?\.java):\[(\d+),(\d+)\] (.*)$')
+count = 0
+for i, line in enumerate(lines):
+    m = pat.match(line)
+    if not m:
+        continue
+    path, row, col, msg = m.groups()
+    j = i + 1
+    while j < len(lines) and lines[j].startswith('[ERROR]   '):
+        msg += ' | ' + lines[j][8:].strip()
+        j += 1
+    path = re.sub(r'^.*?/idk/idk/', '', path)
+    msg = msg.replace('\n', ' ')[:500]
+    print(f'::error file={path},line={row}::{msg}')
+    count += 1
+    if count >= 25:
+        break
+if count == 0:
+    for line in lines:
+        if line.startswith('[ERROR]'):
+            print('::error::' + line[8:300])
+            break
+PY
           fi
           tail -5 build.log
           exit $status

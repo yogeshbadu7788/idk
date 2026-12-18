@@ -23,7 +23,6 @@ import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.inventory.*;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.PotionMeta;
-import org.bukkit.plugin.messaging.PluginMessageEvent;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.potion.PotionType;
@@ -864,13 +863,13 @@ public class GameListeners implements Listener {
     // =====================================================================
 
     @EventHandler
-    public void onBucketEmpty(BucketEmptyEvent event) {
+    public void onBucketEmpty(PlayerBucketEmptyEvent event) {
         Block block = event.getBlock();
         waterOwners.put(blockKey(block), event.getPlayer().getUniqueId());
     }
 
     @EventHandler(ignoreCancelled = true)
-    public void onBucketFill(BucketFillEvent event) {
+    public void onBucketFill(PlayerBucketFillEvent event) {
         if (!s.banDraining) return;
         UUID owner = waterOwners.get(blockKey(event.getBlock()));
         if (owner != null && !owner.equals(event.getPlayer().getUniqueId())) {
@@ -1027,13 +1026,20 @@ public class GameListeners implements Listener {
         }
     }
 
+    /**
+     * Bukkit has no cancellable plugin-message event, so anti-minimap works by
+     * detecting known mini-map mods registering their channels and warning.
+     */
     @EventHandler
-    public void onPluginMessage(PluginMessageEvent event) {
+    public void onChannelRegister(PlayerRegisterChannelEvent event) {
         if (!s.antiMinimap) return;
         String channel = event.getChannel().toLowerCase(Locale.ROOT);
         if (channel.contains("journeymap") || channel.contains("xaero")
                 || channel.contains("minimap") || channel.contains("mapmod")) {
-            event.setCancelled(true);
+            event.getPlayer().sendMessage(Util.color(
+                    "&c[SMP-Core] Mini-map mods are not allowed on this server."));
+            plugin.getLogger().warning("Anti-mini-map: " + event.getPlayer().getName()
+                    + " registered suspicious channel '" + event.getChannel() + "'");
         }
     }
 

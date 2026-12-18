@@ -13,7 +13,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
-import org.bukkit.event.entity.EntityToggleGLEvent;
+import org.bukkit.event.entity.EntityToggleGlideEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerRiptideEvent;
 import org.bukkit.scheduler.BukkitRunnable;
@@ -82,7 +82,7 @@ public class CombatManager implements Listener {
     }
 
     @EventHandler
-    public void onGlide(EntityToggleGLEvent event) {
+    public void onGlide(EntityToggleGlideEvent event) {
         if (!s.combatBanElytra) return;
         if (!(event.getEntity() instanceof Player player)) return;
         if (event.isGliding() && isTagged(player)) {
