@@ -48,6 +48,8 @@ jobs:
 
       - name: Commit jar to branch
         if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p jar
           cp target/*.jar jar/SMP-Core.jar
@@ -56,7 +58,26 @@ jobs:
           git add jar/SMP-Core.jar
           if git diff --cached --quiet; then
             echo "jar unchanged"
-          else
-            git commit -m "CI: update jar [skip ci]"
-            git push
+            exit 0
           fi
+          out1=$( { git commit -m "CI: update jar [skip ci]" && git push; } 2>&1 )
+          rc=$?
+          if [ $rc -eq 0 ]; then
+            echo "jar committed via git"
+            exit 0
+          fi
+          echo "git path failed, trying contents API"
+          out2=$(gh api -X PUT "repos/${GITHUB_REPOSITORY}/contents/jar/SMP-Core.jar" \
+            -f message="CI: update jar [skip ci]" \
+            -f branch="${GITHUB_REF_NAME}" \
+            -f content="$(base64 -w0 jar/SMP-Core.jar)" \
+            -f committer.name="smpcore-bot" \
+            -f committer.email="smpcore-bot@users.noreply.github.com" 2>&1 )
+          rc2=$?
+          if [ $rc2 -eq 0 ]; then
+            echo "jar committed via API"
+            exit 0
+          fi
+          echo "::error::git failed: ${out1:0:400}"
+          echo "::error::api failed: ${out2:0:400}"
+          exit 1
