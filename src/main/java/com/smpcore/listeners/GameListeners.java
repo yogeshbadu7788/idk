@@ -6,6 +6,8 @@ import com.smpcore.managers.AltarManager;
 import com.smpcore.managers.CombatManager;
 import com.smpcore.managers.RitualManager;
 import com.smpcore.util.Util;
+import io.papermc.paper.datacomponent.DataComponentTypes;
+import io.papermc.paper.datacomponent.item.TooltipDisplay;
 import org.bukkit.*;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.block.Block;
@@ -1085,13 +1087,13 @@ public class GameListeners implements Listener {
         if (transmit != null) {
             var instance = player.getAttribute(transmit);
             if (instance != null) {
-                instance.setBaseValue(s.locatorBar ? transmit.getDefaultValue() : 0.0);
+                instance.setBaseValue(s.locatorBar ? instance.getDefaultValue() : 0.0);
             }
         }
         if (receive != null) {
             var instance = player.getAttribute(receive);
             if (instance != null) {
-                instance.setBaseValue(s.locatorBar ? receive.getDefaultValue() : 0.0);
+                instance.setBaseValue(s.locatorBar ? instance.getDefaultValue() : 0.0);
             }
         }
     }
@@ -1106,12 +1108,18 @@ public class GameListeners implements Listener {
 
     public void applyDurability(Player player) {
         for (ItemStack item : player.getInventory().getContents()) {
-            if (item == null || item.getType() == Material.AIR || !item.hasItemMeta()) continue;
-            ItemMeta meta = item.getItemMeta();
-            if (meta == null) continue;
-            if (s.hideDurability) meta.addItemFlags(ItemFlag.HIDE_DURABILITY);
-            else meta.removeItemFlags(ItemFlag.HIDE_DURABILITY);
-            item.setItemMeta(meta);
+            if (item == null || item.getType() == Material.AIR) continue;
+            // 1.20.5+ removed HIDE_DURABILITY; hide the durability tooltip line
+            // via the tooltip_display data component instead.
+            if (s.hideDurability) {
+                item.setData(DataComponentTypes.TOOLTIP_DISPLAY,
+                        TooltipDisplay.tooltipDisplay()
+                                .addHiddenComponents(DataComponentTypes.DAMAGE)
+                                .build());
+            } else {
+                item.setData(DataComponentTypes.TOOLTIP_DISPLAY,
+                        TooltipDisplay.tooltipDisplay().build());
+            }
         }
     }
 
