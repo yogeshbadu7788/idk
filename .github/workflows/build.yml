@@ -5,6 +5,9 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -42,3 +45,18 @@ jobs:
           name: SMP-Core-jar
           path: target/*.jar
           if-no-files-found: error
+
+      - name: Commit jar to branch
+        if: github.event_name == 'push'
+        run: |
+          mkdir -p jar
+          cp target/*.jar jar/SMP-Core.jar
+          git config user.name "smpcore-bot"
+          git config user.email "smpcore-bot@users.noreply.github.com"
+          git add jar/SMP-Core.jar
+          if git diff --cached --quiet; then
+            echo "jar unchanged"
+          else
+            git commit -m "CI: update jar [skip ci]"
+            git push
+          fi
