@@ -10,17 +10,37 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set up JDK 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
           cache: maven
 
       - name: Build with Maven
-        run: mvn -B -DskipTests package
+        run: |
+          set +e
+          mvn -B -DskipTests package > build.log 2>&1
+          status=$?
+          if [ $status -ne 0 ]; then
+            {
+              echo '### Maven errors'
+              echo '```'
+              grep -E '^\[ERROR\]' build.log | head -80
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            grep -E '^\[ERROR\].*\.java:\[[0-9]+,[0-9]+\]' build.log | head -15 \
+              | sed -E \
+                  -e 's#^\[ERROR\] .*/idk/##' \
+                  -e 's#:\[([0-9]+),[0-9]+\]#,line=\1::#' \
+                  -e 's#^#::error file=#' || true
+            grep -E '^\[ERROR\] Failed|^\[ERROR\] Could not|^\[ERROR\] error:' build.log | head -10 \
+              | sed -E -e 's#^#::error #' || true
+          fi
+          tail -5 build.log
+          exit $status
 
       - name: Upload jar
         uses: actions/upload-artifact@v4
