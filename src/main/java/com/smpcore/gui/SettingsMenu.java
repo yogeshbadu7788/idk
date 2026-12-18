@@ -134,7 +134,7 @@ public class SettingsMenu {
 
         inv.setItem(27, toggleItem(Material.BOW, "Ban Breach Swapping", s.banBreachSwapping, "toggle:breach",
                 "&7Stops mace attribute swapping exploit."));
-        inv.setItem(28, toggleItem(Material.AXE, "Ban Attribute Swapping", s.banAttributeSwapping, "toggle:attrswap",
+        inv.setItem(28, toggleItem(Material.IRON_AXE, "Ban Attribute Swapping", s.banAttributeSwapping, "toggle:attrswap",
                 "&7Stops axe/sword attribute swap."));
         inv.setItem(29, toggleItem(Material.DEEPSLATE, "Anti-XRay", false, "open:xray",
                 "&7Engine: " + (s.antiXrayEngine == 0 ? "&cOFF" : "&aEngine " + s.antiXrayEngine)));
@@ -155,9 +155,9 @@ public class SettingsMenu {
                 "&7Spear, mace, shield, pearls,", "&7wind charge, riptide, gapples."));
         inv.setItem(1, cycleItem(Material.DIAMOND_SWORD, "Damage Limiters", "open:damagelimits",
                 "&7Limit spear, mace, minecart, TNT,", "&7crystal, arrow and fall damage."));
-        inv.setItem(2, cycleItem(Material.REDSTONE, "Item Limit", false, "open:itemlimits",
+        inv.setItem(2, cycleItem(Material.REDSTONE, "Item Limit", "open:itemlimits",
                 "&7Limit how many of an item", "&7a player can hold. &e/itemlimit <n>"));
-        inv.setItem(3, cycleItem(Material.IRON_SWORD, "Damage Modification", false, "open:damage",
+        inv.setItem(3, cycleItem(Material.IRON_SWORD, "Damage Modification", "open:damage",
                 "&7Global damage multiplier: &e" + String.format("%.1f", s.damageModification) + "x"));
 
         // cooldown display row
@@ -179,7 +179,7 @@ public class SettingsMenu {
                     "&7Shift-click: &ereset"), "cd:" + cds[i][0].toLowerCase().replace(" ", "").replace(".", "")));
         }
 
-        String[][] dmg = {
+        Object[][] dmg = {
                 {"Spear", s.damageLimitSpear}, {"Mace", s.damageLimitMace},
                 {"Minecart", s.damageLimitMinecart}, {"TNT", s.damageLimitTnt},
                 {"Crystal", s.damageLimitCrystal}, {"Arrow", s.damageLimitArrow},
@@ -193,7 +193,7 @@ public class SettingsMenu {
             inv.setItem(18 + i, tagged(Util.item(dmats[i], "&c" + dmg[i][0] + " Limit",
                     "&7Max damage: &e" + vs,
                     "&7Left click: &a+1", "&7Right click: &c-1",
-                    "&7(-1 = unlimited)"), "dmg:" + dmg[i][0].toLowerCase()));
+                    "&7(-1 = unlimited)"), "dmg:" + ((String) dmg[i][0]).toLowerCase()));
         }
 
         inv.setItem(36, tagged(Util.item(Material.BARREL, "&6Item Limits",
@@ -506,15 +506,18 @@ public class SettingsMenu {
     private Inventory buildDamageLimitMenu() {
         Inventory inv = Bukkit.createInventory(null, 27, Component.text("Damage Limiters"));
         String[][] dmg = {
-                {"spear", "Spear", s.damageLimitSpear}, {"mace", "Mace", s.damageLimitMace},
-                {"minecart", "Minecart", s.damageLimitMinecart}, {"tnt", "TNT", s.damageLimitTnt},
-                {"crystal", "Crystal", s.damageLimitCrystal}, {"arrow", "Arrow", s.damageLimitArrow},
-                {"fall", "Fall", s.damageLimitFall}
+                {"spear", "Spear", String.valueOf(s.damageLimitSpear)},
+                {"mace", "Mace", String.valueOf(s.damageLimitMace)},
+                {"minecart", "Minecart", String.valueOf(s.damageLimitMinecart)},
+                {"tnt", "TNT", String.valueOf(s.damageLimitTnt)},
+                {"crystal", "Crystal", String.valueOf(s.damageLimitCrystal)},
+                {"arrow", "Arrow", String.valueOf(s.damageLimitArrow)},
+                {"fall", "Fall", String.valueOf(s.damageLimitFall)}
         };
         Material[] mats = {Material.SPYGLASS, Material.MACE, Material.MINECART, Material.TNT,
                 Material.END_CRYSTAL, Material.ARROW, Material.FEATHER};
         for (int i = 0; i < dmg.length; i++) {
-            double v = (Double) dmg[i][2];
+            double v = Double.parseDouble(dmg[i][2]);
             inv.setItem(9 + i, tagged(Util.item(mats[i], "&c" + dmg[i][1],
                     "&7Limit: &f" + (v < 0 ? "Unlimited" : String.format("%.1f", v)),
                     "&7Left: +1  Right: -1  Shift: unlimited"), "dmg:" + dmg[i][0]));

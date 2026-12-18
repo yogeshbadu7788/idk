@@ -189,7 +189,11 @@ public class SettingsManager {
                 ItemStack result = recipeSec.getItemStack(name + ".result");
                 List<ItemStack> mats = readItemList(recipeSec.getList(name + ".materials"));
                 if (result != null) {
-                    s.customRecipes.put(name, new ItemStack[]{result, mats.toArray(new ItemStack[0])});
+                    ItemStack[] arr = new ItemStack[1 + mats.size()];
+                    arr[0] = result;
+                    ItemStack[] matArr = mats.toArray(new ItemStack[0]);
+                    System.arraycopy(matArr, 0, arr, 1, matArr.length);
+                    s.customRecipes.put(name, arr);
                 }
             }
         }
