@@ -1,0 +1,66 @@
+name: SMP-Core
+version: 1.0.0
+main: com.smpcore.SMPCorePlugin
+api-version: '1.21'
+description: All-in-one SMP management plugin - GUI controlled, no config editing needed.
+author: SMP-Core
+commands:
+  settings:
+    description: Open the SMP Core settings GUI
+    usage: /settings
+    permission: smpcore.admin
+  banitem:
+    description: Ban the item in your hand
+    usage: /banitem
+    permission: smpcore.admin
+  itemlimit:
+    description: Set item stack limit for held item
+    usage: /itemlimit <amount>
+    permission: smpcore.admin
+  ritual:
+    description: Start a ritual with held item
+    usage: /ritual
+    permission: smpcore.admin
+  altar:
+    description: Altar management
+    usage: /altar <create|spawn|delete|list> [name]
+    permission: smpcore.admin
+  sckit:
+    description: First-join kit management
+    usage: /sckit <save|join|list|delete> [name]
+    permission: smpcore.admin
+  invsee:
+    description: View a player's inventory
+    usage: /invsee <player>
+    permission: smpcore.admin
+  enderchest:
+    description: View a player's ender chest
+    usage: /enderchest <player>
+    permission: smpcore.admin
+  sbroadcast:
+    description: Broadcast a message
+    usage: /sbroadcast <message>
+    permission: smpcore.admin
+  setcustomspawn:
+    description: Set custom spawn point
+    usage: /setcustomspawn
+    permission: smpcore.admin
+  setrespawnspawn:
+    description: Set respawn spawn point
+    usage: /setrespawnspawn
+    permission: smpcore.admin
+  start:
+    description: Start the SMP (border + grace period)
+    usage: /start
+    permission: smpcore.admin
+  vanish:
+    description: Toggle vanish
+    usage: /vanish
+    permission: smpcore.admin
+permissions:
+  smpcore.admin:
+    description: Full access to SMP Core settings
+    default: op
+  smpcore.use:
+    description: Use SMP Core features
+    default: true

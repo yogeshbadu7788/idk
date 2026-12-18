@@ -1,0 +1,12 @@
+# SMP Core - default settings (most things are controlled in-game via /settings)
+# This file only holds messages and misc defaults. Gameplay toggles are stored in data.yml
+
+vanish-message: "&7You are now &bvanished&7. Use /vanish again to unvanish."
+unvanish-message: "&7You are no longer vanished."
+death-ban-minutes: 60
+combat-tag-time: 15
+combat-display: "bossbar"
+start-messages:
+  - "&a&lSMP has started! Good luck!"
+  - "&7Border size: %size%"
+  - "&7Grace period: %grace%s"
