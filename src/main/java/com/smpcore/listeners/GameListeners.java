@@ -10,7 +10,6 @@ import org.bukkit.*;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.block.Block;
 import org.bukkit.enchantments.Enchantment;
-import org.bukkit.enchantments.EnchantmentOffer;
 import org.bukkit.entity.*;
 import org.bukkit.event.*;
 import org.bukkit.event.enchantment.EnchantItemEvent;
@@ -164,8 +163,8 @@ public class GameListeners implements Listener {
                 if (!player.isOnline()) return;
                 int minutes = plugin.getConfig().getInt("death-ban-minutes", 60);
                 Date until = new Date(System.currentTimeMillis() + minutes * 60_000L);
-                Bukkit.getBanList(BanList.Type.NAME).banPlayer(player.getName(), until,
-                        "Death banned by SMP-Core", "SMP-Core");
+                Bukkit.getBanList(BanList.Type.NAME).addBan(player.getName(),
+                        "Death banned by SMP-Core", until, "SMP-Core");
                 player.kick(Util.component("&cYou died and are death banned for " + minutes + " minutes."));
             }, 2L);
         }
@@ -741,7 +740,7 @@ public class GameListeners implements Listener {
         ItemMeta meta = result.getItemMeta();
         if (meta == null) return;
         boolean changed = false;
-        for (Enchantment ench : new ArrayList<>(meta.getEnchants())) {
+        for (Enchantment ench : new ArrayList<>(meta.getEnchants().keySet())) {
             Integer limit = s.enchantLimits.get(ench);
             if (limit == null) continue;
             int level = meta.getEnchantLevel(ench);
@@ -767,16 +766,27 @@ public class GameListeners implements Listener {
         if (event.getItem() != null && s.ignoredItems.stream()
                 .anyMatch(it -> it.getType() == event.getItem().getType())) return;
 
-        Iterator<EnchantmentOffer> iterator = event.getOffers().iterator();
-        while (iterator.hasNext()) {
-            EnchantmentOffer offer = iterator.next();
-            Integer limit = s.enchantLimits.get(offer.getEnchantment());
+        Map<Enchantment, Integer> add = event.getEnchantsToAdd();
+        Iterator<Map.Entry<Enchantment, Integer>> itr = add.entrySet().iterator();
+        boolean changed = false;
+        while (itr.hasNext()) {
+            Map.Entry<Enchantment, Integer> e = itr.next();
+            Integer limit = s.enchantLimits.get(e.getKey());
             if (limit == null) continue;
             if (limit <= 0) {
-                iterator.remove();
-            } else if (offer.getLevel() > limit) {
-                offer.setLevel(limit);
+                itr.remove();
+                changed = true;
+            } else if (e.getValue() > limit) {
+                e.setValue(limit);
+                changed = true;
             }
+        }
+        if (changed) {
+            if (add.isEmpty()) {
+                event.setCancelled(true);
+            }
+            event.getEnchanter().sendMessage(Util.color(
+                    "&c[SMP-Core] Blocked by enchant limits."));
         }
     }
 
@@ -885,7 +895,7 @@ public class GameListeners implements Listener {
     @EventHandler(ignoreCancelled = true)
     public void onBedEnter(PlayerBedEnterEvent event) {
         if (!s.onePlayerSleep) return;
-        if (event.getBedEnterState() != PlayerBedEnterEvent.BedEnterState.ENTERING) return;
+        if (event.getBedEnterResult() != PlayerBedEnterEvent.BedEnterResult.OK) return;
         Block bed = event.getBed();
         if (bed.getWorld().getEnvironment() != World.Environment.NORMAL) return;
         bed.getWorld().setTime(0);

@@ -49,7 +49,7 @@ public class RitualManager {
             a.setGravity(false);
             a.setVisible(false);
             a.setCustomNameVisible(true);
-            a.setCustomName(hologramText(r));
+            a.customName(hologramText(r));
         });
         r.hologramId = stand.getUniqueId();
 
@@ -180,10 +180,17 @@ public class RitualManager {
     }
 
     private Color parseColor(String name) {
-        try {
-            return Color.valueOf(name.toUpperCase(java.util.Locale.ROOT));
-        } catch (IllegalArgumentException ex) {
-            return Color.ORANGE;
+        switch (name.toUpperCase(java.util.Locale.ROOT)) {
+            case "RED": return Color.RED;
+            case "YELLOW": return Color.YELLOW;
+            case "GREEN": case "LIME": return Color.LIME;
+            case "BLUE": return Color.BLUE;
+            case "PURPLE": return Color.PURPLE;
+            case "AQUA": case "CYAN": return Color.AQUA;
+            case "WHITE": return Color.WHITE;
+            case "PINK": return Color.fromRGB(0xFF80C0);
+            case "GRAY": return Color.GRAY;
+            default: return Color.ORANGE;
         }
     }
 }

@@ -801,11 +801,6 @@ public class SettingsMenu {
         return meta.getPersistentDataContainer().get(new NamespacedKey(plugin, "action2"), PersistentDataType.STRING);
     }
 
-    public String currentMenuTitle(Inventory inv) {
-        Component title = inv.title();
-        return title == null ? "" : title.toString();
-    }
-
     public boolean isInEditor(Player p) {
         return editors.containsKey(p.getUniqueId());
     }

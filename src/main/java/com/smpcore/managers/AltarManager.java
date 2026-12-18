@@ -49,7 +49,7 @@ public class AltarManager {
             a.setGravity(false);
             a.setVisible(false);
             a.setCustomNameVisible(true);
-            a.setCustomName(Util.component("&6" + altar.name + " &7(right-click)"));
+            a.customName(Util.component("&6" + altar.name + " &7(right-click)"));
         });
         stands.put(key, stand);
         altar.displayId = stand.getUniqueId();
