@@ -138,6 +138,12 @@ public class MenuListener implements Listener {
         if (action.equals("info")) {
             return;
         }
+        if (action.equals("hidinfo")) {
+            player.sendMessage(Util.color("&e[SMP-Core] The vanilla hearts are rendered by the "
+                    + "client and Paper has no API to hide them. Turn on the "
+                    + "&aBuilt-in Health Bar &einstead - it shows your health as a green boss bar."));
+            return;
+        }
         if (action.equals("save")) {
             plugin.getSettingsManager().save();
             player.sendMessage(Util.color("&a[SMP-Core] Settings saved."));
@@ -330,7 +336,7 @@ public class MenuListener implements Listener {
 
         // ---- combat rules ----
         if (action.startsWith("combat:")) {
-            String key = action.substring(8);
+            String key = action.substring(7);
             switch (key) {
                 case "tagtime" -> s.combatTagTime = shift ? 15 : (right ? Math.max(1, s.combatTagTime - 1) : s.combatTagTime + 1);
                 case "restock" -> s.combatBanRestock = !s.combatBanRestock;

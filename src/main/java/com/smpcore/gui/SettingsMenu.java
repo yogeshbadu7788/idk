@@ -474,8 +474,7 @@ public class SettingsMenu {
     private Inventory buildHealthMenu() {
         Inventory inv = Bukkit.createInventory(null, 27, Component.text("Health Indicator"));
         inv.setItem(11, tagged(Util.item(Material.GOLDEN_APPLE, "&7Hide Client Health",
-                "&cPaper has no API to hide the", "&cvanilla hearts - use the",
-                "&cbuilt-in bar instead."), "info"));
+                "&cPaper has no API to hide the", "&cvanilla hearts - click for info."), "hidinfo"));
         inv.setItem(15, toggleItem(Material.CLOCK, "Built-in Health Bar", s.healthIndicatorBuiltIn, "toggle:bihealth",
                 "&7Green boss bar showing your", "&7own health, updated live."));
         return backBar(inv, "health");
