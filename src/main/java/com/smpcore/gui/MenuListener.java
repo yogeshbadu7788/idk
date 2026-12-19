@@ -199,7 +199,10 @@ public class MenuListener implements Listener {
                 case "sblock" -> s.shieldInstantBlock = !s.shieldInstantBlock;
                 case "stick" -> s.shieldSkipDamageTick = !s.shieldSkipDamageTick;
                 case "hidelhealth" -> s.healthIndicatorDisabled = !s.healthIndicatorDisabled;
-                case "bihealth" -> s.healthIndicatorBuiltIn = !s.healthIndicatorBuiltIn;
+                case "bihealth" -> {
+                    s.healthIndicatorBuiltIn = !s.healthIndicatorBuiltIn;
+                    stateMsg(player, "Built-in Health Bar", s.healthIndicatorBuiltIn);
+                }
                 default -> {
                 }
             }
@@ -339,9 +342,18 @@ public class MenuListener implements Listener {
             String key = action.substring(7);
             switch (key) {
                 case "tagtime" -> s.combatTagTime = shift ? 15 : (right ? Math.max(1, s.combatTagTime - 1) : s.combatTagTime + 1);
-                case "restock" -> s.combatBanRestock = !s.combatBanRestock;
-                case "riptide" -> s.combatBanRiptide = !s.combatBanRiptide;
-                case "elytra" -> s.combatBanElytra = !s.combatBanElytra;
+                case "restock" -> {
+                    s.combatBanRestock = !s.combatBanRestock;
+                    stateMsg(player, "Ban Combat Restock", s.combatBanRestock);
+                }
+                case "riptide" -> {
+                    s.combatBanRiptide = !s.combatBanRiptide;
+                    stateMsg(player, "Ban Riptide in Combat", s.combatBanRiptide);
+                }
+                case "elytra" -> {
+                    s.combatBanElytra = !s.combatBanElytra;
+                    stateMsg(player, "Ban Elytra in Combat", s.combatBanElytra);
+                }
                 case "punishment" -> {
                     if (shift) s.combatPunishment = "none";
                     else if (right)
@@ -362,6 +374,7 @@ public class MenuListener implements Listener {
                 default -> {
                 }
             }
+            plugin.getSettingsManager().save();
             menu.openSub(player, "combat");
             return;
         }
@@ -610,12 +623,19 @@ public class MenuListener implements Listener {
 
     /** Reopen whichever menu the player is currently in after a toggle. */
     private void reopen(Player player) {
+        plugin.getSettingsManager().save();
         String kind = menu.openKinds.get(player.getUniqueId());
         if (kind != null && !"main".equals(kind) && !"editor".equals(kind)) {
             menu.openSub(player, kind);
         } else {
             menu.openMain(player, menu.getLastPage(player));
         }
+    }
+
+    /** Chat confirmation so toggle state is never ambiguous. */
+    private void stateMsg(Player player, String label, boolean on) {
+        player.sendMessage(Util.color("&e[SMP-Core] " + label + ": "
+                + (on ? "&aENABLED" : "&cDISABLED")));
     }
 
     private void saveEditor(Player player, Inventory top) {
