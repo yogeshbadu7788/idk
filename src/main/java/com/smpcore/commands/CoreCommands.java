@@ -5,25 +5,37 @@ import com.smpcore.SMPCorePlugin;
 import com.smpcore.gui.SettingsMenu;
 import com.smpcore.managers.AltarManager;
 import com.smpcore.util.Util;
+import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.inventory.InventoryCloseEvent;
+import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
 
-public class CoreCommands implements CommandExecutor {
+public class CoreCommands implements CommandExecutor, Listener {
 
     private final SMPCorePlugin plugin;
     private final Settings s;
     private final SettingsMenu menu;
     private final AltarManager altars;
+
+    /** Active /invsee + /enderchest views: viewer -> (target, is ender chest). */
+    private record InvSeeView(UUID target, boolean ender) {}
+    private final Map<UUID, InvSeeView> invSeeViews = new HashMap<>();
 
     public CoreCommands(SMPCorePlugin plugin, Settings settings, SettingsMenu menu, AltarManager altars) {
         this.plugin = plugin;
@@ -117,14 +129,19 @@ public class CoreCommands implements CommandExecutor {
         if (toRemove > 0) {
             int removed = 0;
             ItemStack[] contents = player.getInventory().getContents();
-            for (int i = 0; i < contents.length && removed < toRemove; i++) {
-                ItemStack item = contents[i];
-                if (item == null || item.getType() != held.getType()) continue;
-                int take = Math.min(toRemove - removed, item.getAmount());
-                removed += take;
-                if (item.getAmount() - take <= 0) player.getInventory().setItem(i, null);
-                else item.setAmount(item.getAmount() - take);
-            }
+                for (int i = 0; i < contents.length && removed < toRemove; i++) {
+                    ItemStack item = contents[i];
+                    if (item == null || item.getType() != held.getType()) continue;
+                    int take = Math.min(toRemove - removed, item.getAmount());
+                    removed += take;
+                    int leftAmt = item.getAmount() - take;
+                    if (leftAmt <= 0) player.getInventory().setItem(i, null);
+                    else {
+                        ItemStack upd = item.clone();
+                        upd.setAmount(leftAmt);
+                        player.getInventory().setItem(i, upd);
+                    }
+                }
             if (removed > 0) {
                 player.getWorld().dropItemNaturally(player.getLocation(),
                         new ItemStack(held.getType(), removed));
@@ -288,10 +305,51 @@ public class CoreCommands implements CommandExecutor {
             player.sendMessage(Util.color("&c[SMP-Core] Player not found."));
             return;
         }
-        if (enderChest) player.openInventory(target.getEnderChest());
-        else player.openInventory(target.getInventory());
+
+        // Paper cannot reliably open another player's inventory window, so use a
+        // chest view: changes are written back to the target when the view closes.
+        int size = enderChest ? 27 : 36;
+        Inventory view = Bukkit.createInventory(null, size,
+                Component.text(target.getName() + (enderChest ? " - Ender Chest" : " - Inventory")));
+        ItemStack[] src = enderChest
+                ? target.getEnderChest().getContents()
+                : target.getInventory().getStorageContents();
+        for (int i = 0; i < Math.min(size, src.length); i++) {
+            if (src[i] != null && src[i].getType() != Material.AIR) {
+                view.setItem(i, src[i].clone());
+            }
+        }
+        player.openInventory(view);
+        // registered after openInventory so closing a previous view writes back first
+        invSeeViews.put(player.getUniqueId(), new InvSeeView(target.getUniqueId(), enderChest));
         player.sendMessage(Util.color("&7[SMP-Core] Viewing &f" + target.getName()
-                + "&7's " + (enderChest ? "ender chest" : "inventory") + "."));
+                + "&7's " + (enderChest ? "ender chest" : "inventory")
+                + "&7. Changes are saved when you close it."));
+    }
+
+    @EventHandler
+    public void onViewClose(InventoryCloseEvent event) {
+        if (!(event.getPlayer() instanceof Player viewer)) return;
+        InvSeeView view = invSeeViews.remove(viewer.getUniqueId());
+        if (view == null) return;
+        Player target = Bukkit.getPlayer(view.target());
+        if (target == null) return;
+
+        Inventory top = event.getInventory();
+        ItemStack[] contents = new ItemStack[top.getSize()];
+        for (int i = 0; i < top.getSize(); i++) {
+            ItemStack it = top.getItem(i);
+            contents[i] = (it == null || it.getType() == Material.AIR) ? null : it.clone();
+        }
+        if (view.ender()) {
+            target.getEnderChest().setContents(contents);
+        } else {
+            ItemStack[] storage = new ItemStack[36];
+            System.arraycopy(contents, 0, storage, 0, Math.min(36, contents.length));
+            target.getInventory().setStorageContents(storage);
+        }
+        viewer.sendMessage(Util.color("&7[SMP-Core] Saved &f" + target.getName() + "&7's "
+                + (view.ender() ? "ender chest" : "inventory") + "&7."));
     }
 
     private void broadcast(Player player, String[] args) {

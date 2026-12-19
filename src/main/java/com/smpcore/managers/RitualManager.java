@@ -48,6 +48,7 @@ public class RitualManager {
             a.setMarker(true);
             a.setGravity(false);
             a.setVisible(false);
+            a.setPersistent(false);
             a.setCustomNameVisible(true);
             a.customName(hologramText(r));
         });

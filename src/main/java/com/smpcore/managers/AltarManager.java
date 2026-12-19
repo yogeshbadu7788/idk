@@ -48,6 +48,7 @@ public class AltarManager {
             a.setMarker(true);
             a.setGravity(false);
             a.setVisible(false);
+            a.setPersistent(false);
             a.setCustomNameVisible(true);
             a.customName(Util.component("&6" + altar.name + " &7(right-click)"));
         });
@@ -57,6 +58,7 @@ public class AltarManager {
         if (altar.reward != null) {
             ItemDisplay display = loc.getWorld().spawn(loc.clone().add(0, 1.4, 0), ItemDisplay.class, d -> {
                 d.setItemStack(altar.reward.clone());
+                d.setPersistent(false);
             });
             displays.put(key, display);
             altar.hologramId = display.getUniqueId();
@@ -97,6 +99,12 @@ public class AltarManager {
     public void interact(Player player, Settings.Altar altar) {
         if (!altar.enabled || altar.location == null) {
             player.sendMessage(Util.color("&c[SMP-Core] This altar is disabled."));
+            return;
+        }
+
+        if (altar.recipe == null || altar.recipe.isEmpty()) {
+            player.sendMessage(Util.color("&c[SMP-Core] This altar has no recipe yet. "
+                    + "Shift-click it in the settings menu to set one."));
             return;
         }
 
@@ -148,8 +156,13 @@ public class AltarManager {
             if (it == null || it.getType() != mat) continue;
             int take = Math.min(left, it.getAmount());
             left -= take;
-            if (it.getAmount() - take <= 0) player.getInventory().setItem(i, null);
-            else it.setAmount(it.getAmount() - take);
+            int leftAmt = it.getAmount() - take;
+            if (leftAmt <= 0) player.getInventory().setItem(i, null);
+            else {
+                ItemStack upd = it.clone();
+                upd.setAmount(leftAmt);
+                player.getInventory().setItem(i, upd);
+            }
         }
     }
 }

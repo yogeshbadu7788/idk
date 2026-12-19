@@ -41,6 +41,7 @@ public class SMPCorePlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(combatManager, this);
 
         CoreCommands commands = new CoreCommands(this, settings, menu, altarManager);
+        getServer().getPluginManager().registerEvents(commands, this);
         String[] cmds = {"settings", "banitem", "itemlimit", "ritual", "altar", "sckit",
                 "invsee", "enderchest", "sbroadcast", "setcustomspawn", "setrespawnspawn",
                 "start", "vanish"};

@@ -458,6 +458,28 @@ public class GameListeners implements Listener {
             }
         }
 
+        // golden head / warden heart: heads are not food, so consume them on use
+        if (mat == Material.PLAYER_HEAD
+                && (event.getAction() == org.bukkit.event.block.Action.RIGHT_CLICK_AIR
+                || event.getAction() == org.bukkit.event.block.Action.RIGHT_CLICK_BLOCK)) {
+            ItemMeta hm = hand.getItemMeta();
+            if (hm != null && hm.displayName() != null) {
+                if (Util.component("&6Golden Head").equals(hm.displayName())) {
+                    event.setCancelled(true);
+                    applyGoldenHead(player);
+                    consumeHeld(player, event.getHand());
+                    return;
+                }
+                if (Util.component("&cWarden Heart").equals(hm.displayName())) {
+                    event.setCancelled(true);
+                    player.addPotionEffect(new PotionEffect(PotionEffectType.ABSORPTION, 60 * 20, 0));
+                    player.sendMessage(Util.color("&c[SMP-Core] The warden's heart empowers you!"));
+                    consumeHeld(player, event.getHand());
+                    return;
+                }
+            }
+        }
+
         Block clicked = event.getClickedBlock();
         if (clicked != null) {
             // bed bombing
@@ -597,6 +619,19 @@ public class GameListeners implements Listener {
                 && Util.component("&cWarden Heart").equals(meta.displayName())) {
             player.addPotionEffect(new PotionEffect(PotionEffectType.ABSORPTION, 60 * 20, 0));
             player.sendMessage(Util.color("&c[SMP-Core] The warden's heart empowers you!"));
+        }
+    }
+
+    /** Removes one item from the hand that was just used. */
+    private void consumeHeld(Player player, EquipmentSlot slot) {
+        int idx = slot == EquipmentSlot.OFFHAND ? 40 : player.getInventory().getHeldItemSlot();
+        ItemStack cur = player.getInventory().getItem(idx);
+        if (cur == null || cur.getAmount() <= 1) {
+            player.getInventory().setItem(idx, null);
+        } else {
+            ItemStack next = cur.clone();
+            next.setAmount(next.getAmount() - 1);
+            player.getInventory().setItem(idx, next);
         }
     }
 
@@ -859,6 +894,7 @@ public class GameListeners implements Listener {
         if (!(event.getWhoClicked() instanceof Player player)) return;
         Inventory top = event.getView().getTopInventory();
         if (top.getHolder() instanceof Player) return; // player's own inventory screen
+        if (plugin.getMenu() != null && plugin.getMenu().isOpen(player, top)) return; // our settings menus
 
         ItemStack moving = null;
         if (event.getClickedInventory() == top) {
@@ -887,8 +923,10 @@ public class GameListeners implements Listener {
     @EventHandler
     public void onStopStoreDrag(InventoryDragEvent event) {
         if (s.stopStoreItems.isEmpty()) return;
+        if (!(event.getWhoClicked() instanceof Player player)) return;
         Inventory top = event.getView().getTopInventory();
         if (top.getHolder() instanceof Player) return;
+        if (plugin.getMenu() != null && plugin.getMenu().isOpen(player, top)) return;
         boolean intoTop = false;
         for (int raw : event.getRawSlots()) {
             if (raw < top.getSize()) {
@@ -900,9 +938,7 @@ public class GameListeners implements Listener {
         for (ItemStack item : event.getNewItems().values()) {
             if (item != null && isStopStore(item)) {
                 event.setCancelled(true);
-                if (event.getWhoClicked() instanceof Player player) {
-                    player.sendMessage(Util.color("&c[SMP-Core] This item cannot be stored here."));
-                }
+                player.sendMessage(Util.color("&c[SMP-Core] This item cannot be stored here."));
                 return;
             }
         }
