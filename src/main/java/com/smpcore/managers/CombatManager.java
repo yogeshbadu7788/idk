@@ -51,8 +51,9 @@ public class CombatManager implements Listener {
     }
 
     public void tag(Player player) {
+        boolean fresh = !isTagged(player);
         taggedUntil.put(player.getUniqueId(), System.currentTimeMillis() + s.combatTagTime * 1000L);
-        if ("message".equals(s.combatDisplay)) {
+        if (fresh && "message".equals(s.combatDisplay)) {
             player.sendMessage(Util.color("&c[SMP-Core] Combat tagged for " + s.combatTagTime + "s!"));
         }
     }
@@ -78,6 +79,10 @@ public class CombatManager implements Listener {
         if (s.combatBanRiptide && isTagged(event.getPlayer())) {
             event.setCancelled(true);
             event.getPlayer().sendMessage(Util.color("&c[SMP-Core] Riptide is disabled during combat."));
+            return;
+        }
+        if (s.cooldownRiptide > 0) {
+            event.getPlayer().setCooldown(Material.TRIDENT, s.cooldownRiptide * 20);
         }
     }
 

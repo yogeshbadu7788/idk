@@ -197,7 +197,7 @@ public class MenuListener implements Listener {
                 default -> {
                 }
             }
-            menu.openMain(player, menu.getLastPage(player));
+            reopen(player);
             return;
         }
 
@@ -205,13 +205,25 @@ public class MenuListener implements Listener {
         if (action.startsWith("death:")) {
             if (action.endsWith("spectate")) s.deathSpectate = !s.deathSpectate;
             else s.deathBan = !s.deathBan;
-            menu.openMain(player, menu.getLastPage(player));
+            reopen(player);
             return;
         }
         if (action.startsWith("dim:")) {
             if (action.endsWith("nether")) s.dimensionNetherBan = !s.dimensionNetherBan;
             else s.dimensionEndBan = !s.dimensionEndBan;
-            menu.openMain(player, menu.getLastPage(player));
+            reopen(player);
+            return;
+        }
+
+        // ---- remove an item limit (click in the item-limits menu) ----
+        if (action.startsWith("unlimit:")) {
+            Material mat = Material.matchMaterial(action.substring(8));
+            if (mat != null) {
+                s.itemLimits.remove(mat);
+                player.sendMessage(Util.color("&e[SMP-Core] Limit removed for "
+                        + mat.name().replace("_", " ") + "."));
+            }
+            menu.openSub(player, "itemlimits");
             return;
         }
 
@@ -587,6 +599,16 @@ public class MenuListener implements Listener {
             if (action.endsWith("save")) saveEditor(player, top);
             else cancelEditor(player);
             return;
+        }
+    }
+
+    /** Reopen whichever menu the player is currently in after a toggle. */
+    private void reopen(Player player) {
+        String kind = menu.openKinds.get(player.getUniqueId());
+        if (kind != null && !"main".equals(kind) && !"editor".equals(kind)) {
+            menu.openSub(player, kind);
+        } else {
+            menu.openMain(player, menu.getLastPage(player));
         }
     }
 

@@ -67,7 +67,21 @@ public class SettingsMenu {
         this.menuKey = new NamespacedKey(plugin, "menu");
     }
 
+    /** Give back any item sitting in the glowing menu's slot 13 before leaving it. */
+    private void returnGlowingItem(Player p) {
+        if (!"glowing".equals(openKinds.get(p.getUniqueId()))) return;
+        Inventory old = openMenus.get(p.getUniqueId());
+        if (old == null || old.getSize() <= 13) return;
+        ItemStack it = old.getItem(13);
+        if (it != null && it.getType() != Material.AIR
+                && it.getType() != Material.GRAY_STAINED_GLASS_PANE) {
+            HashMap<Integer, ItemStack> leftover = p.getInventory().addItem(it);
+            leftover.values().forEach(l -> p.getWorld().dropItemNaturally(p.getLocation(), l));
+        }
+    }
+
     public void openMain(Player p, int page) {
+        returnGlowingItem(p);
         Inventory inv = Bukkit.createInventory(null, 54, Component.text("SMP Core - Page " + page));
         if (page == 1) fillPage1(inv);
         else if (page == 2) fillPage2(inv);
@@ -281,6 +295,7 @@ public class SettingsMenu {
     // ---------- submenu builders ----------
 
     public void openSub(Player p, String sub) {
+        if (!"glowing".equals(sub)) returnGlowingItem(p);
         Inventory inv = null;
         switch (sub) {
             case "enchant" -> inv = buildEnchantMenu();
@@ -458,10 +473,11 @@ public class SettingsMenu {
 
     private Inventory buildHealthMenu() {
         Inventory inv = Bukkit.createInventory(null, 27, Component.text("Health Indicator"));
-        inv.setItem(11, toggleItem(Material.GOLDEN_APPLE, "Hide Client Health", s.healthIndicatorDisabled, "toggle:hidelhealth",
-                "&7Hides the vanilla heart display", "&7above the hotbar for others."));
+        inv.setItem(11, tagged(Util.item(Material.GOLDEN_APPLE, "&7Hide Client Health",
+                "&cPaper has no API to hide the", "&cvanilla hearts - use the",
+                "&cbuilt-in bar instead."), "info"));
         inv.setItem(15, toggleItem(Material.CLOCK, "Built-in Health Bar", s.healthIndicatorBuiltIn, "toggle:bihealth",
-                "&7Server-side health display (20 hearts)."));
+                "&7Green boss bar showing your", "&7own health, updated live."));
         return backBar(inv, "health");
     }
 

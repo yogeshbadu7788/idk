@@ -8,12 +8,15 @@ import com.smpcore.managers.RitualManager;
 import com.smpcore.util.Util;
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.TooltipDisplay;
+import net.kyori.adventure.bossbar.BossBar;
+import net.kyori.adventure.text.Component;
 import org.bukkit.*;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.block.Block;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.*;
 import org.bukkit.event.*;
+import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.enchantment.EnchantItemEvent;
 import org.bukkit.event.entity.*;
 import org.bukkit.event.inventory.*;
@@ -50,6 +53,7 @@ public class GameListeners implements Listener {
     private final Map<UUID, Long> lastSwitchTime = new HashMap<>();
     private final Map<UUID, ItemStack> lastSwitchItem = new HashMap<>();
     private final Map<String, UUID> waterOwners = new HashMap<>();
+    private final Map<UUID, BossBar> healthBars = new HashMap<>();
 
     public GameListeners(SMPCorePlugin plugin, Settings settings, RitualManager rituals,
                          AltarManager altars, CombatManager combat) {
@@ -58,6 +62,12 @@ public class GameListeners implements Listener {
         this.rituals = rituals;
         this.altars = altars;
         this.combat = combat;
+        new org.bukkit.scheduler.BukkitRunnable() {
+            @Override
+            public void run() {
+                tickHealthBar();
+            }
+        }.runTaskTimer(plugin, 10L, 10L);
     }
 
     // =====================================================================
@@ -109,6 +119,8 @@ public class GameListeners implements Listener {
         lastAttack.remove(id);
         lastSwitchTime.remove(id);
         lastSwitchItem.remove(id);
+        BossBar hb = healthBars.remove(id);
+        if (hb != null) player.hideBossBar(hb);
 
         combat.handleCombatLog(player);
 
@@ -251,14 +263,30 @@ public class GameListeners implements Listener {
             return;
         }
 
+        // shield block follow-ups (reached only when the hit is not cancelled)
+        if (victim != null && victim.isBlocking()) {
+            if (s.shieldSkipDamageTick || s.shieldInstantBlock) {
+                plugin.getServer().getScheduler().runTask(plugin,
+                        () -> victim.setCooldown(Material.SHIELD, 0));
+            } else if (s.cooldownShield > 0) {
+                plugin.getServer().getScheduler().runTask(plugin,
+                        () -> victim.setCooldown(Material.SHIELD, s.cooldownShield * 20));
+            }
+        }
+
         // damage limits + global modification
         double damage = event.getDamage();
         Double limit = null;
 
         if (attacker != null) {
             ItemStack held = attacker.getInventory().getItemInMainHand();
-            if (held.getType() == Material.MACE) limit = s.damageLimitMace;
-            else if (held.getType().name().contains("SPEAR")) limit = s.damageLimitSpear;
+            if (held.getType() == Material.MACE) {
+                limit = s.damageLimitMace;
+                if (s.cooldownMace > 0) attacker.setCooldown(Material.MACE, s.cooldownMace * 20);
+            } else if (held.getType().name().contains("SPEAR")) {
+                limit = s.damageLimitSpear;
+                if (s.cooldownSpear > 0) attacker.setCooldown(held.getType(), s.cooldownSpear * 20);
+            }
         }
         if (attacker != null || victim != null) damage *= s.damageModification;
 
@@ -415,6 +443,21 @@ public class GameListeners implements Listener {
             return;
         }
 
+        // item-use cooldowns
+        if (event.getHand() == EquipmentSlot.HAND
+                && (event.getAction() == org.bukkit.event.block.Action.RIGHT_CLICK_AIR
+                || event.getAction() == org.bukkit.event.block.Action.RIGHT_CLICK_BLOCK)) {
+            if (mat == Material.ENDER_PEARL && s.cooldownPearl > 0) {
+                player.setCooldown(mat, s.cooldownPearl * 20);
+            } else if (mat == Material.WIND_CHARGE && s.cooldownWindCharge > 0) {
+                player.setCooldown(mat, s.cooldownWindCharge * 20);
+            } else if (mat == Material.SHIELD && s.shieldInstantBlock) {
+                // instant block: clear any shield cooldown so it can raise again
+                plugin.getServer().getScheduler().runTask(plugin,
+                        () -> player.setCooldown(Material.SHIELD, 0));
+            }
+        }
+
         Block clicked = event.getClickedBlock();
         if (clicked != null) {
             // bed bombing
@@ -524,6 +567,12 @@ public class GameListeners implements Listener {
             player.sendMessage(Util.color("&c[SMP-Core] " + mat.name().replace("_", " ")
                     + " is banned on this server."));
             return;
+        }
+
+        // golden apple cooldown
+        if ((mat == Material.GOLDEN_APPLE || mat == Material.ENCHANTED_GOLDEN_APPLE)
+                && s.cooldownGapple > 0) {
+            player.setCooldown(mat, s.cooldownGapple * 20);
         }
 
         ItemMeta meta = item.getItemMeta();
@@ -1052,6 +1101,76 @@ public class GameListeners implements Listener {
                     "&c[SMP-Core] Mini-map mods are not allowed on this server."));
             plugin.getLogger().warning("Anti-mini-map: " + event.getPlayer().getName()
                     + " registered suspicious channel '" + event.getChannel() + "'");
+        }
+    }
+
+    // =====================================================================
+    //  Dimension bans, mace durability, string dupers, health indicator
+    // =====================================================================
+
+    /**
+     * Blocks travel into banned dimensions (nether portals, end portals,
+     * pearls and commands targeting those worlds).
+     */
+    @EventHandler(ignoreCancelled = true)
+    public void onTeleport(PlayerTeleportEvent event) {
+        if (event.getTo() == null || event.getTo().getWorld() == null) return;
+        World.Environment env = event.getTo().getWorld().getEnvironment();
+        if (env == World.Environment.NETHER && s.dimensionNetherBan) {
+            event.setCancelled(true);
+            event.getPlayer().sendMessage(Util.color(
+                    "&c[SMP-Core] The Nether is banned on this server."));
+        } else if (env == World.Environment.THE_END && s.dimensionEndBan) {
+            event.setCancelled(true);
+            event.getPlayer().sendMessage(Util.color(
+                    "&c[SMP-Core] The End is banned on this server."));
+        }
+    }
+
+    /** Mace: no durability loss while the toggle is on. */
+    @EventHandler(ignoreCancelled = true)
+    public void onItemDurability(PlayerItemDamageEvent event) {
+        if (s.maceNoDurabilityLoss && event.getItem() != null
+                && event.getItem().getType() == Material.MACE) {
+            event.setCancelled(true);
+        }
+    }
+
+    /** Anti string-dupe: block breaking tripwire strings. */
+    @EventHandler(ignoreCancelled = true)
+    public void onBreakTripwire(BlockBreakEvent event) {
+        if (s.disableStringDupers && event.getBlock().getType() == Material.TRIPWIRE) {
+            event.setCancelled(true);
+            event.getPlayer().sendMessage(Util.color(
+                    "&c[SMP-Core] Breaking tripwire strings is disabled here."));
+        }
+    }
+
+    /** Built-in health bar: green boss bar with the player's own health. */
+    private void tickHealthBar() {
+        for (Player player : plugin.getServer().getOnlinePlayers()) {
+            UUID id = player.getUniqueId();
+            if (!s.healthIndicatorBuiltIn) {
+                BossBar bar = healthBars.remove(id);
+                if (bar != null) player.hideBossBar(bar);
+                continue;
+            }
+            double max = 20.0;
+            var inst = player.getAttribute(Attribute.MAX_HEALTH);
+            if (inst != null) max = inst.getValue();
+            double hp = Math.max(0, player.getHealth());
+            float pct = (float) Math.max(0, Math.min(1, hp / max));
+            Component name = Util.component("&a&lHealth &7"
+                    + String.format(java.util.Locale.ROOT, "%.1f", hp)
+                    + "/" + String.format(java.util.Locale.ROOT, "%.0f", max));
+            BossBar bar = healthBars.get(id);
+            if (bar == null) {
+                bar = BossBar.bossBar(name, pct, BossBar.Color.GREEN, BossBar.Overlay.NOTCHED_20);
+                healthBars.put(id, bar);
+            }
+            bar.name(name);
+            bar.progress(pct);
+            player.showBossBar(bar);
         }
     }
 

@@ -103,7 +103,7 @@ public class SettingsManager {
         ConfigurationSection enchantSec = data.getConfigurationSection("enchant-limits");
         if (enchantSec != null) {
             for (String key : enchantSec.getKeys(false)) {
-                Enchantment ench = Enchantment.getByName(key.toUpperCase().replace("-", "_"));
+                Enchantment ench = Enchantment.getByName(key);
                 if (ench != null) s.enchantLimits.put(ench, enchantSec.getInt(key));
             }
         }
@@ -167,6 +167,7 @@ public class SettingsManager {
         s.startGracePeriod = data.getInt("start.grace-period", 30);
         s.startBorderSize = data.getInt("start.border-size", 2000);
         s.startState = data.getBoolean("start.state", false);
+        s.startLaunchGlide = data.getBoolean("start.launch-glide", false);
 
         // kits
         s.kits.clear();
@@ -283,7 +284,7 @@ public class SettingsManager {
 
         Map<String, Object> enchantMap = new HashMap<>();
         for (Map.Entry<Enchantment, Integer> e : s.enchantLimits.entrySet()) {
-            enchantMap.put(e.getKey().getKey().toString().toUpperCase().replace(":", "_").replace("-", "_"), e.getValue());
+            enchantMap.put(e.getKey().toString(), e.getValue());
         }
         data.set("enchant-limits", enchantMap);
 
@@ -328,6 +329,7 @@ public class SettingsManager {
         data.set("start.grace-period", s.startGracePeriod);
         data.set("start.border-size", s.startBorderSize);
         data.set("start.state", s.startState);
+        data.set("start.launch-glide", s.startLaunchGlide);
 
         Map<String, Object> kitMap = new HashMap<>();
         for (Map.Entry<String, ItemStack[]> e : s.kits.entrySet()) kitMap.put(e.getKey(), Arrays.asList(e.getValue()));
