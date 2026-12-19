@@ -624,7 +624,7 @@ public class GameListeners implements Listener {
 
     /** Removes one item from the hand that was just used. */
     private void consumeHeld(Player player, EquipmentSlot slot) {
-        int idx = slot == EquipmentSlot.OFFHAND ? 40 : player.getInventory().getHeldItemSlot();
+        int idx = slot == EquipmentSlot.OFF_HAND ? 40 : player.getInventory().getHeldItemSlot();
         ItemStack cur = player.getInventory().getItem(idx);
         if (cur == null || cur.getAmount() <= 1) {
             player.getInventory().setItem(idx, null);
